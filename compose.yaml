@@ -1,0 +1,55 @@
+name: wifi-bootcamp
+services:
+  gateway:
+    platform: linux/amd64
+    build: ./lab/gateway
+    privileged: true
+    entrypoint: ["/lab-start.sh"]
+    networks:
+      wan:
+        ipv4_address: 172.30.80.2
+        interface_name: wan0
+        gw_priority: 1
+      lan:
+        ipv4_address: 172.30.81.2
+        interface_name: lan0
+    healthcheck:
+      test: ["CMD-SHELL", "ip addr show br-lan | grep -q 172.30.81.2 && nft list table inet fw4 >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+  alice:
+    build: ./lab/client
+    cap_add: [NET_ADMIN]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      lan:
+        ipv4_address: 172.30.81.11
+  bob:
+    build: ./lab/client
+    cap_add: [NET_ADMIN]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      lan:
+        ipv4_address: 172.30.81.12
+  upstream:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./lab/upstream.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      wan:
+        ipv4_address: 172.30.80.10
+networks:
+  wan:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
+  lan:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.81.0/24

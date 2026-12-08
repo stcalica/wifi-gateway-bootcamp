@@ -1,0 +1,46 @@
+config defaults
+ option input 'REJECT'
+ option output 'ACCEPT'
+ option forward 'REJECT'
+ option flow_offloading '0'
+
+config zone
+ option name 'lan'
+ list network 'lan'
+ option input 'REJECT'
+ option output 'ACCEPT'
+ option forward 'REJECT'
+
+config zone
+ option name 'wan'
+ list network 'wan'
+ option input 'REJECT'
+ option output 'ACCEPT'
+ option forward 'REJECT'
+ option masq '1'
+
+config forwarding
+ option src 'lan'
+ option dest 'wan'
+
+config rule
+ option name 'Lab DNS'
+ option src 'lan'
+ option dest_port '53'
+ list proto 'tcp'
+ list proto 'udp'
+ option target 'ACCEPT'
+
+config rule
+ option name 'Lab captive portal'
+ option src 'lan'
+ option dest_port '2050'
+ option proto 'tcp'
+ option target 'ACCEPT'
+
+config rule
+ option name 'Lab gateway ping'
+ option src 'lan'
+ option proto 'icmp'
+ list icmp_type 'echo-request'
+ option target 'ACCEPT'
